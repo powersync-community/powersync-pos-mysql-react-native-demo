@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@op-engineering/op-sqlite':
+        specifier: 18.2.5
+        version: 18.2.5(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      '@powersync/react-native':
+        specifier: ^2.4.4
+        version: 2.4.4(@op-engineering/op-sqlite@18.2.5(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(@powersync/common@2.5.1)(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))
@@ -731,8 +737,43 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@op-engineering/op-sqlite@18.2.5':
+    resolution: {integrity: sha512-OLmcM0SQLapP1p5Q6Ck5P+V3N6RsAhBozIG07PbQr+8wgB0gYoFgFjuWZK0JvNBY+UYgYPxkOQDd4rk4naWNGw==}
+    peerDependencies:
+      '@sqlite.org/sqlite-wasm': '*'
+      react: '*'
+      react-native: '*'
+    peerDependenciesMeta:
+      '@sqlite.org/sqlite-wasm':
+        optional: true
+
   '@oxc-project/types@0.154.0':
     resolution: {integrity: sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA==}
+
+  '@powersync/common@2.5.1':
+    resolution: {integrity: sha512-u9ZmcW3X1IIQz5OGGDViEXhDejbrWnepYkb0HWriLxravaAdookVizvVa7UrXDVChkyqztdwM13cCEHn+VD2BA==}
+
+  '@powersync/react-native@2.4.4':
+    resolution: {integrity: sha512-ew6TTelPrlWXwShJyo1h0LJwPts+S6Hk9e0o3XPr4sZWSuD2PtIQz1P63NadGyx56isppm2GX4M/+YrhCHW/Fg==}
+    peerDependencies:
+      '@op-engineering/op-sqlite': '>=17.1.0 <19.0.0'
+      '@powersync/common': ^2.5.1
+      react: '*'
+      react-native: '*'
+
+  '@powersync/react@2.3.1':
+    resolution: {integrity: sha512-jrr7oNLu3ngJWbNu+Z46vIRwPYFaQFNJS4vUzFPSlEZgf7RT9X5UIZXzptqgiWRG0ZRL9EyKq8ZxMEJ+Hi8KRw==}
+    peerDependencies:
+      '@powersync/common': ^2.5.1
+      react: '*'
+
+  '@powersync/shared-internals@1.6.1':
+    resolution: {integrity: sha512-ynrF6g9mrBSnYfcsNX54WL3vaSuAkm2jAvMbKnrZ82PlReU467xP4nyJ+TB4ikgJJztXSVmswS2UQtzU3FirLQ==}
+    peerDependencies:
+      '@powersync/common': ^2.5.1
+    peerDependenciesMeta:
+      '@powersync/common':
+        optional: true
 
   '@radix-ui/react-collection@1.2.3':
     resolution: {integrity: sha512-ByuDXrnXmEkaOj+eKZ5BnABpbedXP8Vr5fqjaOxqqWJjyDL/3/aI+tXldG56M3xYgW2rwDYryFlVLOG5c31NQA==}
@@ -3555,7 +3596,32 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.2.2':
     optional: true
 
+  '@op-engineering/op-sqlite@18.2.5(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)
+
   '@oxc-project/types@0.154.0': {}
+
+  '@powersync/common@2.5.1': {}
+
+  '@powersync/react-native@2.4.4(@op-engineering/op-sqlite@18.2.5(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(@powersync/common@2.5.1)(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      '@op-engineering/op-sqlite': 18.2.5(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      '@powersync/common': 2.5.1
+      '@powersync/react': 2.3.1(@powersync/common@2.5.1)(react@19.3.0)
+      '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.89.0(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)
+
+  '@powersync/react@2.3.1(@powersync/common@2.5.1)(react@19.3.0)':
+    dependencies:
+      '@powersync/common': 2.5.1
+      react: 19.3.0
+
+  '@powersync/shared-internals@1.6.1(@powersync/common@2.5.1)':
+    optionalDependencies:
+      '@powersync/common': 2.5.1
 
   '@radix-ui/react-collection@1.2.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)':
     dependencies:

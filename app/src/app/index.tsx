@@ -1,65 +1,73 @@
-import { useEffect, useState } from 'react';
+import { useQuery, useStatus } from '@powersync/react-native';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api, ApiError, type Product, type Sale } from '../lib/api';
+import { api } from '../lib/api';
+import { db } from '../lib/powersync';
+import { rejections } from '../lib/uploader';
 
-const couldNotReach = "Couldn't reach the server. Check your connection and try again.";
+interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  price: number;
+}
+
+interface Sale {
+  id: string;
+  terminal_id: string;
+  sold_at: string;
+  total: number;
+  kind: 'sale' | 'refund';
+  original_sale_id: string | null;
+  items: number;
+  refunded: number;
+}
+
+/** The same shape as the API's GET /api/sales: the 20 most recent sales and refunds. */
+const recentSalesSql = `
+SELECT s.id, s.terminal_id, s.sold_at, s.total, s.kind, s.original_sale_id,
+       (SELECT COALESCE(SUM(l.qty), 0) FROM sale_lines l WHERE l.sale_id = s.id) AS items,
+       EXISTS (SELECT 1 FROM sales r WHERE r.original_sale_id = s.id) AS refunded
+FROM sales s ORDER BY s.sold_at DESC LIMIT 20`;
 
 export default function Register() {
   const [terminalId, setTerminalId] = useState('');
-  const [products, setProducts] = useState<Product[]>([]);
-  const [sales, setSales] = useState<Sale[]>([]);
   const [cart, setCart] = useState<Product[]>([]);
-  const [banner, setBanner] = useState<string | null>(null);
+  // Watched queries: they re-run when a table they read changes, locally or from a sync.
+  const { data: products } = useQuery<Product>('SELECT id, sku, name, price FROM products ORDER BY name');
+  const { data: sales } = useQuery<Sale>(recentSalesSql);
+  const banner = useSyncExternalStore(rejections.subscribe, rejections.get);
 
   useEffect(() => {
     api.terminalId().then(setTerminalId);
-    load();
   }, []);
 
-  /** Loads the catalog and recent sales from the API. No cache: on error, the screen keeps what it had. */
-  async function load() {
-    try {
-      setProducts(await api.products());
-      setSales(await api.sales());
-    } catch (e) {
-      showError(e);
-    }
-  }
-
-  /** A 4xx shows the API's error text; anything else means the request didn't get through. */
-  function showError(e: unknown) {
-    setBanner(e instanceof ApiError && e.status < 500 ? e.message : couldNotReach);
-  }
-
+  /** Records the sale locally, in one transaction. PowerSync uploads it when it can. */
   async function charge() {
-    setBanner(null);
     const items = [...cart];
-    try {
-      await api.postSale({
-        kind: 'sale',
-        total: total(items),
-        original_sale_id: null,
-        lines: grouped(items).map(([p, qty]) => ({ product_id: p.id, qty, unit_price: p.price })),
-      });
-      setCart([]);
-    } catch (e) {
-      showError(e); // The cart stays, so the cashier can press Charge again.
-      if (!(e instanceof ApiError && e.status < 500)) return;
-    }
-    await load();
+    await db.writeTransaction(async (tx) => {
+      const { id: saleId } = await tx.get<{ id: string }>('SELECT uuid() AS id');
+      await tx.execute(
+        "INSERT INTO sales (id, terminal_id, sold_at, total, kind) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, 'sale')",
+        [saleId, terminalId, total(items)],
+      );
+      for (const [product, qty] of grouped(items)) {
+        await tx.execute(
+          'INSERT INTO sale_lines (id, sale_id, product_id, qty, unit_price) VALUES (uuid(), ?, ?, ?, ?)',
+          [saleId, product.id, qty, product.price],
+        );
+      }
+    });
+    setCart([]); // after the commit, so a failed write keeps the cart
   }
 
   async function refund(sale: Sale) {
-    setBanner(null);
-    try {
-      await api.postSale({ kind: 'refund', total: sale.total, original_sale_id: sale.id, lines: [] });
-    } catch (e) {
-      showError(e);
-      if (!(e instanceof ApiError && e.status < 500)) return;
-    }
-    await load();
+    await db.execute(
+      "INSERT INTO sales (id, terminal_id, sold_at, total, kind, original_sale_id) VALUES (uuid(), ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, 'refund', ?)",
+      [terminalId, sale.total, sale.id],
+    );
   }
 
   return (
@@ -68,19 +76,11 @@ export default function Register() {
         <View style={styles.grow}>
           <Text style={styles.title}>Register</Text>
           <Text style={styles.small}>{terminalId}</Text>
+          <SyncStatusLine />
         </View>
-        <Button
-          testID="refresh"
-          label="Refresh"
-          variant="text"
-          onPress={() => {
-            setBanner(null);
-            load();
-          }}
-        />
       </View>
       <ScrollView contentContainerStyle={styles.body}>
-        {banner && <Banner text={banner} onDismiss={() => setBanner(null)} />}
+        {banner && <Banner text={banner} onDismiss={() => rejections.set(null)} />}
         <Text style={styles.heading}>Catalog</Text>
         <View style={styles.wrap}>
           {products.map((p) => (
@@ -125,6 +125,15 @@ function grouped(items: Product[]): [Product, number][] {
   const lines = new Map<string, [Product, number]>();
   for (const p of items) lines.set(p.id, [p, (lines.get(p.id)?.[1] ?? 0) + 1]);
   return [...lines.values()];
+}
+
+/** "Offline." / "Offline. Changes pending." / "Changes pending." (connected, but uploads failing), or nothing. */
+function SyncStatusLine() {
+  const { connected } = useStatus();
+  const { data } = useQuery<{ pending: number }>('SELECT EXISTS (SELECT 1 FROM ps_crud) AS pending');
+  const pending = data[0]?.pending === 1;
+  const text = !connected ? (pending ? 'Offline. Changes pending.' : 'Offline.') : pending ? 'Changes pending.' : null;
+  return text && <Text testID="sync_status" style={styles.small}>{text}</Text>;
 }
 
 const money = (v: number) => `$${v.toFixed(2)}`;
