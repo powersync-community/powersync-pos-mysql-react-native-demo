@@ -1,0 +1,7 @@
+# pnpm settings for the app (a single package, no workspace members).
+# A flat node_modules, as Expo's own pnpm template sets: React Native's native autolinking expects it.
+nodeLinker: hoisted
+# Install only versions published at least 7 days ago (in minutes).
+minimumReleaseAge: 10080
+# No dependency may run install scripts.
+onlyBuiltDependencies: []

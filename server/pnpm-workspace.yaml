@@ -1,0 +1,5 @@
+# pnpm settings for the API (a single package, no workspace members).
+# Install only versions published at least 7 days ago (in minutes).
+minimumReleaseAge: 10080
+# No dependency may run install scripts.
+onlyBuiltDependencies: []

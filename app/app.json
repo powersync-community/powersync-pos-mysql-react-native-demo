@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Register",
+    "slug": "pos-register",
+    "version": "1.0.0",
+    "scheme": "pos",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.example.pos"
+    },
+    "ios": {
+      "bundleIdentifier": "com.example.pos"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

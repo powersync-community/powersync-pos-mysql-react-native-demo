@@ -1,0 +1,39 @@
+name: mysql-expo-pos
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env (cp .env.template .env)}
+      MYSQL_DATABASE: pos
+      # The API's own user. The image creates it with all privileges on `pos` (and nothing else).
+      MYSQL_USER: pos_api
+      MYSQL_PASSWORD: ${POS_API_PASSWORD:?Set POS_API_PASSWORD in .env (cp .env.template .env)}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD}"] # TCP: not healthy during first-run init
+      interval: 2s
+      retries: 60
+
+  server:
+    build: ./server
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_USER: pos_api
+      MYSQL_PASSWORD: ${POS_API_PASSWORD:?Set POS_API_PASSWORD in .env (cp .env.template .env)}
+      MYSQL_DATABASE: pos
+      KEYS_DIR: /keys
+    volumes:
+      - api-keys:/keys
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  api-keys:
