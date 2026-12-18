@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine AS build
+FROM node:26.14.0-alpine AS build
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -7,7 +7,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN pnpm run build
 
-FROM node:24.24.0-alpine
+FROM node:26.14.0-alpine
 RUN corepack enable
 WORKDIR /app
 ENV NODE_ENV=production
