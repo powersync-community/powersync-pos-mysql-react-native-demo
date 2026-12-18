@@ -43,9 +43,11 @@ export const uploadSale: MutationUploader = async ({ database }) => {
     // so the transaction stays queued and the client SDK retries it.
     if (!(e instanceof ApiError) || e.status === 401 || e.status === 408 || e.status === 429 || e.status >= 500) throw e;
     // Any other 4xx: rejected and removed from the queue. Show it, then complete.
+    // Production: treat a 4xx as a rejection only if it carries the backend API's own error body. Retry any other 4xx.
     // Production: keep rejected writes (a local-only table, or a dead-letter table on the server) so none is lost silently.
     rejections.set(`${sale.kind === 'refund' ? 'Refund' : 'Sale'} not saved. ${e.message}`);
   }
+  // Production: complete only when the response is the API's own (for example, it echoes the sale's ID). HTTPS removes most of this risk.
   // Production: complete() also removes any entry in the transaction that wasn't sent. Send or reject each one.
   await tx.complete();
 };

@@ -1,7 +1,7 @@
 import { column, Schema, Table } from '@powersync/react-native';
 
 // Only the columns the app reads. `id` is implicit. MySQL's DECIMAL money syncs as a number: `real`.
-// Production: keep money as text (or integer cents) and do the arithmetic in a decimal type.
+// Production: PowerSync syncs DECIMAL as a number. Do money arithmetic in a decimal type or integer cents.
 export const AppSchema = new Schema({
   products: new Table({ sku: column.text, name: column.text, price: column.real }),
   sales: new Table({
