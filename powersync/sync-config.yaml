@@ -1,0 +1,17 @@
+# What each terminal syncs. Restart the powersync container after changing this.
+config:
+  edition: 3
+
+streams:
+  # The catalog, for every terminal. A product taken off sale (active = false) leaves terminals.
+  catalog:
+    auto_subscribe: true
+    query: SELECT * FROM products WHERE active = true
+
+  # The store's sales, from every terminal. store_id comes from the API's token.
+  # Production: this grows forever; archive old sales on the server, or add a flag column to filter on.
+  store_sales:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM sales WHERE store_id = auth.parameter('store_id')
+      - SELECT * FROM sale_lines WHERE store_id = auth.parameter('store_id')

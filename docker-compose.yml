@@ -3,6 +3,8 @@ name: mysql-expo-pos
 services:
   mysql:
     image: mysql:8.4.13
+    # GTID mode for PowerSync. ROW format, FULL row images and the binlog itself are 8.x defaults.
+    command: --server-id=1 --log-bin=mysql-bin --gtid-mode=ON --enforce-gtid-consistency=ON
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env (cp .env.template .env)}
       MYSQL_DATABASE: pos
@@ -12,6 +14,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./db/powersync.sql:/docker-entrypoint-initdb.d/powersync.sql:ro # runs after init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD}"] # TCP: not healthy during first-run init
       interval: 2s
@@ -34,6 +37,47 @@ services:
       - "8081:8081"
     restart: unless-stopped
 
+  # Replicates MySQL (via the binlog) into buckets and streams them to terminals.
+  powersync:
+    image: journeyapps/powersync-service:1.31.1
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo-rs-init:
+        condition: service_completed_successfully
+      server: # PowerSync fetches the API's JWKS
+        condition: service_started
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+    volumes:
+      - ./powersync:/config:ro
+    ports:
+      - "8090:8080" # the PowerSync port in the API contract
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/probes/liveness').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  # PowerSync's bucket storage. Internal to Compose: no host port.
+  mongo:
+    image: mongo:8.0.40
+    command: --replSet rs0 --bind_ip_all --quiet
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+  # One-shot: starts the replica set (a no-op once it exists).
+  mongo-rs-init:
+    image: mongo:8.0.40
+    depends_on:
+      - mongo
+    restart: on-failure
+    entrypoint: >-
+      mongosh --host mongo:27017 --quiet --eval
+      'try { rs.status() } catch { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "mongo:27017" }] }) }'
+
 volumes:
   mysql-data:
   api-keys:
+  mongo-data:
