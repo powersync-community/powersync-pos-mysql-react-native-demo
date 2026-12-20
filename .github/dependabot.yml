@@ -1,19 +1,46 @@
 # Keeps the pinned versions current: Compose images, the API's image and npm packages, the app's npm packages.
+# Major versions are ignored: the migration guide states the versions it was tested with
+# (Expo SDK, React Native, MySQL 8.4 LTS, MongoDB, Node.js), so a major bump goes through
+# a guide review instead. Minor and patch updates arrive as one grouped PR per directory.
 version: 2
 updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /server
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /server
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /app
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
